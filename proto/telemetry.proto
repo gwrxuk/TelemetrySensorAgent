@@ -1,0 +1,174 @@
+syntax = "proto3";
+
+package telemetry;
+
+// Telemetry service for streaming security events
+service TelemetryService {
+    // Stream telemetry events to the AI security engine
+    rpc StreamEvents(StreamEventsRequest) returns (stream TelemetryEvent);
+    
+    // Health check endpoint
+    rpc HealthCheck(HealthCheckRequest) returns (HealthCheckResponse);
+}
+
+message StreamEventsRequest {
+    // Client configuration
+    string client_id = 1;
+    int64 timestamp = 2;
+    repeated EventType event_types = 3;
+}
+
+message HealthCheckRequest {}
+
+message HealthCheckResponse {
+    bool healthy = 1;
+    string version = 2;
+    int64 uptime_seconds = 3;
+}
+
+// Types of events to capture
+enum EventType {
+    EVENT_TYPE_UNSPECIFIED = 0;
+    EVENT_TYPE_PROCESS = 1;
+    EVENT_TYPE_FILE = 2;
+    EVENT_TYPE_NETWORK = 3;
+}
+
+// Main telemetry event wrapper
+message TelemetryEvent {
+    string event_id = 1;
+    int64 timestamp = 2;
+    string hostname = 3;
+    string agent_version = 4;
+    
+    oneof event {
+        ProcessEvent process_event = 10;
+        FileEvent file_event = 11;
+        NetworkEvent network_event = 12;
+    }
+    
+    // Security metadata
+    SecurityMetadata security = 100;
+}
+
+// Process lifecycle events
+message ProcessEvent {
+    ProcessEventType event_type = 1;
+    int32 pid = 2;
+    int32 ppid = 3;
+    string command = 4;
+    repeated string arguments = 5;
+    string executable_path = 6;
+    string working_directory = 7;
+    string user = 8;
+    map<string, string> environment = 9;
+    int64 start_time = 10;
+    int64 exit_code = 11;
+    ProcessTree tree = 12;
+}
+
+enum ProcessEventType {
+    PROCESS_EVENT_UNSPECIFIED = 0;
+    PROCESS_START = 1;
+    PROCESS_EXIT = 2;
+    PROCESS_FORK = 3;
+    PROCESS_EXEC = 4;
+}
+
+message ProcessTree {
+    int32 root_pid = 1;
+    repeated ProcessNode nodes = 2;
+}
+
+message ProcessNode {
+    int32 pid = 1;
+    int32 ppid = 2;
+    string command = 3;
+}
+
+// File system events
+message FileEvent {
+    FileEventType event_type = 1;
+    string path = 2;
+    string canonical_path = 3;
+    FileType file_type = 4;
+    int64 size = 5;
+    string hash_sha256 = 6;
+    int32 process_pid = 7;
+    string process_command = 8;
+    FileAccessFlags access_flags = 9;
+    int64 timestamp = 10;
+}
+
+enum FileEventType {
+    FILE_EVENT_UNSPECIFIED = 0;
+    FILE_CREATE = 1;
+    FILE_MODIFY = 2;
+    FILE_DELETE = 3;
+    FILE_READ = 4;
+    FILE_EXECUTE = 5;
+    FILE_RENAME = 6;
+}
+
+enum FileType {
+    FILE_TYPE_UNSPECIFIED = 0;
+    FILE_TYPE_REGULAR = 1;
+    FILE_TYPE_DIRECTORY = 2;
+    FILE_TYPE_SYMLINK = 3;
+    FILE_TYPE_DEVICE = 4;
+}
+
+message FileAccessFlags {
+    bool read = 1;
+    bool write = 2;
+    bool execute = 3;
+}
+
+// Network events
+message NetworkEvent {
+    NetworkEventType event_type = 1;
+    string protocol = 2;
+    string source_ip = 3;
+    int32 source_port = 4;
+    string destination_ip = 5;
+    int32 destination_port = 6;
+    int32 process_pid = 7;
+    string process_command = 8;
+    int64 bytes_sent = 9;
+    int64 bytes_received = 10;
+    ConnectionState state = 11;
+    int64 timestamp = 12;
+}
+
+enum NetworkEventType {
+    NETWORK_EVENT_UNSPECIFIED = 0;
+    CONNECTION_ESTABLISH = 1;
+    CONNECTION_CLOSE = 2;
+    DATA_SEND = 3;
+    DATA_RECEIVE = 4;
+    DNS_QUERY = 5;
+}
+
+enum ConnectionState {
+    CONNECTION_STATE_UNSPECIFIED = 0;
+    CONNECTION_STATE_ESTABLISHED = 1;
+    CONNECTION_STATE_CLOSING = 2;
+    CONNECTION_STATE_CLOSED = 3;
+}
+
+// Security metadata
+message SecurityMetadata {
+    bool yara_match = 1;
+    repeated YaraMatch yara_matches = 2;
+    int32 risk_score = 3;
+    repeated string threat_indicators = 4;
+    bool suspicious = 5;
+}
+
+message YaraMatch {
+    string rule_name = 1;
+    string namespace = 2;
+    repeated string tags = 3;
+    repeated string matched_strings = 4;
+}
+

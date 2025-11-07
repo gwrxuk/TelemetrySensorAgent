@@ -1,0 +1,10 @@
+/target
+**/*.rs.bk
+Cargo.lock
+*.log
+config.toml
+rules/
+*.pem
+*.key
+*.crt
+
